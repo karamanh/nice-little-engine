@@ -12,6 +12,7 @@
 #endif
 #include <backends/imgui_impl_opengl3.h>
 
+#include <algorithm>
 #include <string>
 
 namespace nle
@@ -84,12 +85,21 @@ void imgui_layer::begin_frame()
 #ifdef NLE_SDL_WINDOW
     ImGui_ImplSDL2_NewFrame();
 
-    // Laid out in the window's units and drawn in the screen's pixels.
+    // Laid out in the window's units and drawn in the screen's pixels. The
+    // units are a whole number each way and the pixels per unit are not, and
+    // the backend cuts the units times the scale down to whole pixels for its
+    // viewport -- so a width that rounded down came out a pixel short of the
+    // screen, a line down the right-hand edge that nothing was drawn on (on
+    // an unfolded phone, where the sum happens to fall that way). Scaled each
+    // way to land on the screen's own edges instead, and half a pixel over,
+    // so cutting it down cannot lose the last one; the two differ by a hair.
     ImGuiIO& io = ImGui::GetIO();
-    const float scale = m_window->pixels_per_unit();
+    const float wide = static_cast<float>(std::max(m_window->width(), 1));
+    const float tall = static_cast<float>(std::max(m_window->height(), 1));
 
-    io.DisplaySize = ImVec2(static_cast<float>(m_window->width()), static_cast<float>(m_window->height()));
-    io.DisplayFramebufferScale = ImVec2(scale, scale);
+    io.DisplaySize = ImVec2(wide, tall);
+    io.DisplayFramebufferScale = ImVec2((static_cast<float>(m_window->drawable_width()) + 0.5f) / wide,
+                                        (static_cast<float>(m_window->drawable_height()) + 0.5f) / tall);
 
     const auto input = m_window->input_handler();
 
