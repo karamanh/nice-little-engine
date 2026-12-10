@@ -10,8 +10,14 @@
 #pragma once
 
 #ifdef NLE_GLES
+#if defined(__APPLE__)
+// An iPhone or an iPad keeps them under a name of its own.
+#include <OpenGLES/ES3/gl.h>
+#include <OpenGLES/ES3/glext.h>
+#else
 #include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
+#endif
 
 // A desktop's ways of filling a triangle, named so the engine can keep asking
 // for them by name. OpenGL ES only fills, and nothing passes these to it.
@@ -23,3 +29,29 @@
 #else
 #include <GL/glew.h>
 #endif
+
+namespace nle
+{
+
+/**
+ * @brief The framebuffer that is the screen.
+ *
+ * Nought, nearly everywhere: the one a window is given, which is what is
+ * drawn on while nothing else is bound. Not on an iPhone or an iPad, where
+ * the window has none and the screen is a framebuffer of the view's own, by
+ * some other name -- binding nought there is binding nothing, and whatever is
+ * drawn next is drawn nowhere. So whatever means "back to the screen" binds
+ * this, and the window says what it is (window_sdl::measure).
+ */
+inline GLuint& screen_framebuffer_name()
+{
+    static GLuint name = 0;
+    return name;
+}
+
+inline GLuint screen_framebuffer()
+{
+    return screen_framebuffer_name();
+}
+
+} // namespace nle

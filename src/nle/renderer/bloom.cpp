@@ -228,7 +228,7 @@ bool bloom::make_target(target& t, int width, int height, bool with_depth)
 
     const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, screen_framebuffer());
 
     if(status != GL_FRAMEBUFFER_COMPLETE)
     {
@@ -356,7 +356,7 @@ void bloom::end()
     }
 
     // ---- put it back on the scene ---------------------------------------
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, screen_framebuffer());
     glViewport(0, 0, m_width, m_height);
 
     m_composite->use();

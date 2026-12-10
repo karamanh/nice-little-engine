@@ -10,6 +10,16 @@
 #include <stdexcept>
 #include <thread>
 
+// An iPhone or an iPad, as against a Mac: only there is the screen a
+// framebuffer of the view's own, which the window has to be asked for.
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#if TARGET_OS_IPHONE
+#define NLE_IOS 1
+#include <SDL_syswm.h>
+#endif
+#endif
+
 namespace nle
 {
 
@@ -34,6 +44,10 @@ window_sdl::window_sdl(unsigned int width, unsigned int height, const std::strin
     // Controllers are read; a phone's tilt is not one, and is not kept
     // switched on to be offered as one.
     SDL_SetHint(SDL_HINT_ACCELEROMETER_AS_JOYSTICK, "0");
+
+    // The bar an iPhone swipes home on, dimmed and asking for a second swipe:
+    // the thumbs are down there all the time, on the stick and the bar.
+    SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, "2");
 
     if(SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER) != 0)
     {
@@ -105,6 +119,22 @@ void window_sdl::measure()
     m_drawable_width = std::max(pixels_wide, 1);
     m_drawable_height = std::max(pixels_tall, 1);
 
+#ifdef NLE_IOS
+    // Which framebuffer is the screen: the view's own, asked for again
+    // whenever the screen is measured, since a view that changes shape may
+    // make itself another. See screen_framebuffer in renderer/gl.h.
+    {
+        SDL_SysWMinfo about;
+        SDL_VERSION(&about.version);
+
+        if(SDL_GetWindowWMInfo(m_handle, &about) && about.subsystem == SDL_SYSWM_UIKIT)
+        {
+            screen_framebuffer_name() = about.info.uikit.framebuffer;
+            glBindFramebuffer(GL_FRAMEBUFFER, screen_framebuffer());
+        }
+    }
+#endif
+
     m_pixels_per_unit = m_height_in_units > 0.0f
                             ? std::max(1.0f, static_cast<float>(m_drawable_height) / m_height_in_units)
                             : 1.0f;
@@ -169,6 +199,15 @@ void window_sdl::pump()
         if(m_on_event)
         {
             m_on_event(event);
+        }
+
+        // Something handed to the program as a file dropped on it -- on an
+        // iPhone, a link it was opened with -- is words SDL made room for
+        // and leaves to whoever reads the event to give back. Whoever wanted
+        // them has had them by now (an event watch sees it as it is said).
+        if(event.type == SDL_DROPFILE && event.drop.file != nullptr)
+        {
+            SDL_free(event.drop.file);
         }
     }
 }

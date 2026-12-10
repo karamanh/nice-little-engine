@@ -144,6 +144,17 @@ if(ANDROID)
         EGL
         android
         log)
+elseif(IOS)
+    # An iPhone or an iPad: SDL linked in, with the piece of it that is the
+    # program's way in (UIKit starts the app, and that starts main), and
+    # OpenGL ES as the system has it.
+    target_link_libraries(nle_dependencies INTERFACE
+        glm::glm
+        nle_imgui
+        SDL2_mixer::SDL2_mixer-static
+        SDL2::SDL2main
+        SDL2::SDL2-static
+        "-framework OpenGLES")
 else()
     target_link_libraries(nle_dependencies INTERFACE
         OpenGL::GL

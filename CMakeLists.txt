@@ -51,7 +51,7 @@ option(NLE_BUNDLED_DEPENDENCIES "Download and build the libraries the engine use
 # A phone: SDL's window and input instead of GLFW's, and OpenGL ES 3 instead
 # of desktop OpenGL through GLEW. See window/platform_window.h and
 # renderer/gl.h.
-if(ANDROID)
+if(ANDROID OR IOS)
     set(NLE_SDL_WINDOW_DEFAULT ON)
 else()
     set(NLE_SDL_WINDOW_DEFAULT OFF)

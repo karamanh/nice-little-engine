@@ -119,7 +119,7 @@ bool shadow_map::ensure_resources()
 
     const GLenum state = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, screen_framebuffer());
 
     if(state != GL_FRAMEBUFFER_COMPLETE)
     {
