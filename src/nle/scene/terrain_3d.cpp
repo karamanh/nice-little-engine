@@ -1005,6 +1005,24 @@ size_t terrain_3d::paint_index(int x, int z) const
           + static_cast<size_t>(x)) * m_paint_layers.size();
 }
 
+std::vector<uint8_t> terrain_3d::overhead_image(int side, std::vector<uint8_t> paint)
+{
+    if(paint.size() != m_paint.size())
+    {
+        return overhead_image(side);
+    }
+
+    // Painted the other way for as long as the picture takes, and back:
+    // nothing is rebuilt, since nothing but the picture reads it meanwhile.
+    m_paint.swap(paint);
+
+    std::vector<uint8_t> made = overhead_image(side);
+
+    m_paint.swap(paint);
+
+    return made;
+}
+
 bool terrain_3d::set_paintmap(std::vector<uint8_t> weights)
 {
     const auto wanted = static_cast<size_t>(samples()) * static_cast<size_t>(samples())

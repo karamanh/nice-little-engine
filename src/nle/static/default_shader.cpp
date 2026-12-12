@@ -385,6 +385,9 @@ uniform Sky u_sky;
 // Every bank in the level, as many as there are: see nle::MAX_FOG_BANKS.
 uniform FogBank u_fog_banks[16];
 uniform int u_fog_bank_count;
+
+// How many steps at most a look through a bank is given: nle::fog_data.
+uniform int u_fog_bank_steps;
 uniform float u_waves;
 uniform vec3 u_eye_position;
 
@@ -565,7 +568,8 @@ vec4 fog_bank_cover(FogBank bank)
     // of those paying for ten that made walking into one slow.
     const int MOST_STEPS = 10;
     float path = (t1 - t0) * length(ray);
-    int steps = int(clamp(ceil(path / max(bank.billow * 0.16, 0.05)), 3.0, float(MOST_STEPS)));
+    float most = float(clamp(u_fog_bank_steps, 1, MOST_STEPS));
+    int steps = int(clamp(ceil(path / max(bank.billow * 0.16, 0.05)), min(3.0, most), most));
     float thickness = max(bank.top - bank.bottom, 0.001);
     float step_length = path / float(steps);
     vec2 drift = vec2(0.6, 0.25) * u_time * (bank.billow / 38.0);

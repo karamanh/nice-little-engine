@@ -71,6 +71,16 @@ const std::vector<ref<class point_light>>& scene_3d::point_lights() const
     return m_point_lights;
 }
 
+void scene_3d::set_most_point_lights(int most)
+{
+    m_most_point_lights = most;
+}
+
+int scene_3d::most_point_lights() const
+{
+    return m_most_point_lights;
+}
+
 std::vector<point_light_data> scene_3d::collect_point_lights(const glm::vec3& eye,
                                                              const frustum& view) const
 {
@@ -102,9 +112,11 @@ std::vector<point_light_data> scene_3d::collect_point_lights(const glm::vec3& ey
     std::sort(candidates.begin(), candidates.end(),
               [](const auto& a, const auto& b) { return a.first < b.first; });
 
-    if(candidates.size() > static_cast<size_t>(MAX_POINT_LIGHTS))
+    const auto most = static_cast<size_t>(std::clamp(m_most_point_lights, 0, MAX_POINT_LIGHTS));
+
+    if(candidates.size() > most)
     {
-        candidates.resize(static_cast<size_t>(MAX_POINT_LIGHTS));
+        candidates.resize(most);
     }
 
     std::vector<point_light_data> result;

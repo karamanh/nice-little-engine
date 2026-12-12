@@ -148,7 +148,33 @@ enum class particle_style
      * sweeping across the circle, a wall of fire rolling out from where a
      * meteor came down. Speed is how high the front licks, in units.
      */
-    wave
+    wave,
+
+    /**
+     * @brief Thrown out all round from a point, a ball of sparks that
+     *        slows, hangs, and sags as it goes out: a firework's shell.
+     *
+     * Where a swirl is a flat front and a spark is gone almost at once,
+     * this fills a sphere of the radius by the end of its life, each spark
+     * keeping its size and its light for most of it, so that it reads from
+     * a long way off against a night sky. Speed is how far each has sagged
+     * by the end, in units. Meant to be made once (set_once).
+     */
+    shell,
+
+    /**
+     * @brief A soft ball of light standing still at each of a list of
+     *        places, breathing a little: the glow round a lamp.
+     *
+     * Not a cloud about the emitter at all -- the places are given, in the
+     * world's own terms, with set_spots, and there is one particle at each,
+     * its size and its colour its own. So every lantern in a town is one
+     * emitter and one draw, however many there are (up to MOST_SPOTS). What
+     * it is for is standing in for the light a lamp would cast: a lamp that
+     * lights the ground is worked out for every fragment near it, and this
+     * is a quad.
+     */
+    glow
 };
 
 /**
@@ -219,6 +245,23 @@ public:
      * down from above: lightning through the thing itself.
      */
     void set_path(const std::vector<glm::vec3>& points);
+
+    /// How many places a glow may stand at. The shader holds exactly this
+    /// many.
+    static constexpr size_t MOST_SPOTS = 64;
+
+    /**
+     * @brief Where a glow's balls of light stand (particle_style::glow):
+     *        each a place in the world and, in w, how wide it is there.
+     *
+     * @param tints each one's colour, and in a how bright it is, nought to
+     *              one: a lamp being lit at dusk, or flickering. One for
+     *              each place; where there are fewer the rest are white.
+     *
+     * Sets the count to the number of places. Those past MOST_SPOTS are left
+     * off.
+     */
+    void set_spots(const std::vector<glm::vec4>& places, const std::vector<glm::vec4>& tints);
 
     /// Overall brightness. Everything else being equal, this is the dial to
     /// turn when a thing should read as more enchanted.
@@ -294,6 +337,11 @@ private:
     /// to one.
     std::vector<glm::vec4> m_path;
     int m_path_count = 0;
+
+    /// Where a glow stands and in what colour: always MOST_SPOTS of each
+    /// once there are any, since the shader's arrays are always whole.
+    std::vector<glm::vec4> m_spots;
+    std::vector<glm::vec4> m_spot_tints;
     float m_intensity = 1.0f;
     bool m_thin_with_distance = false;
     bool m_dark = false;

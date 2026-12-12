@@ -5,6 +5,7 @@
 // From the system imgui, which is also the one linked. See the note in
 // CMakeLists.txt about vendor/imgui.
 #include <imgui.h>
+#include <imgui_internal.h>
 #ifdef NLE_SDL_WINDOW
 #include <backends/imgui_impl_sdl2.h>
 #else
@@ -132,6 +133,18 @@ void imgui_layer::end_frame()
     // The phone's keyboard, for as long as something is being typed into.
     const bool typing = ImGui::GetIO().WantTextInput;
 
+    // And whether what is typed into changed while it was up: another
+    // field, or a press that may have moved the caret. See
+    // take_typing_moved.
+    const unsigned int into = typing ? ImGui::GetActiveID() : 0;
+
+    if(typing && SDL_IsTextInputActive() && (into != m_typing_into || ImGui::GetIO().MouseClicked[0]))
+    {
+        m_typing_moved = true;
+    }
+
+    m_typing_into = into;
+
     if(typing && !SDL_IsTextInputActive())
     {
         SDL_StartTextInput();
@@ -143,6 +156,13 @@ void imgui_layer::end_frame()
 #endif
 
     m_frame_open = false;
+}
+
+bool imgui_layer::take_typing_moved()
+{
+    const bool moved = m_typing_moved;
+    m_typing_moved = false;
+    return moved;
 }
 
 void imgui_layer::set_layout_file(const std::string& path)

@@ -108,9 +108,28 @@ public:
      */
     bool wants_text() const;
 
+    /**
+     * @brief Whether what is being typed into changed under an on-screen
+     *        keyboard that was already up, since this was last asked:
+     *        another field taken, or the pointer pressed -- the caret put
+     *        somewhere else.
+     *
+     * A phone's keyboard keeps its own idea of the word it is in the middle
+     * of, and has to be told when that word is no longer where it thinks:
+     * whoever owns the keyboard asks this once a frame and tells it. Never
+     * true where the keyboard has keys. Cleared by asking.
+     */
+    bool take_typing_moved();
+
 private:
     ref<platform_window> m_window;
     bool m_frame_open = false;
+
+    /// What was being typed into when the last frame ended, as the
+    /// interface names it, or nought; and whether that has changed under
+    /// the keyboard since anybody asked.
+    unsigned int m_typing_into = 0;
+    bool m_typing_moved = false;
 
     /// imgui keeps the pointer, not the string, so this has to outlive it.
     std::string m_layout_file;

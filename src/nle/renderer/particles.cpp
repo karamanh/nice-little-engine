@@ -49,10 +49,13 @@ uniform int   u_count;
 uniform int   u_style;
 uniform int   u_once;
 uniform float u_births;
+uniform vec4  u_spots[64];
+uniform vec4  u_spot_tints[64];
 
 out float v_age;
 out vec2  v_corner;
 out float v_tone;
+out vec4  v_tint;
 
 /// Three uncorrelated numbers in [0,1) from one index. Cheap and good enough
 /// that no two particles of a few hundred visibly share a path.
@@ -84,6 +87,7 @@ void main()
             v_age = 1.0;
             v_corner = vec2(1.0);
             v_tone = 0.0;
+            v_tint = vec4(1.0);
             return;
         }
     }
@@ -298,6 +302,20 @@ void main()
 
         size *= (0.6 + r.z * 0.5) * (1.0 - age * 0.55);
     }
+    else if(u_style == 13)
+    {
+        // Shell: every way at once from the middle, quick at first and
+        // slowing to a hang, and sagging under its own weight at the end.
+        float high = r.y * 2.0 - 1.0;
+        float flat_way = sqrt(max(1.0 - high * high, 0.0));
+        vec3 way = vec3(around.x * flat_way, high, around.y * flat_way);
+
+        float out_by = u_radius * (u_once == 1 ? eased : age) * (0.82 + 0.18 * r.z);
+
+        local = way * out_by - vec3(0.0, u_speed * age * age, 0.0);
+
+        size *= (0.7 + r.z * 0.5) * (1.0 - age * 0.45);
+    }
     else if(u_style == 12)
     {
         // Wave: flat out to the rim, a little ragged at the front, licking
@@ -362,6 +380,32 @@ void main()
         centre += u_span * where;
     }
 
+    // A glow stands where it was told to, in the world's own terms, as wide
+    // as it was told, breathing a little; it was never born and does not
+    // age.
+    v_tint = vec4(1.0);
+
+    if(u_style == 14)
+    {
+        vec4 spot = u_spots[gl_InstanceID];
+
+        centre = spot.xyz;
+        size = spot.w * (1.0 + 0.035 * sin(u_time * 1.3 + index * 2.4));
+        age = 0.0;
+        v_tint = u_spot_tints[gl_InstanceID];
+
+        // Brought a little towards the eye, by less than half its width: a
+        // quad as wide as a glow, standing where its lamp does, is half
+        // under the ground the lamp stands on, and the ground cut it off in
+        // a line. Nearer, it lies over what is round the lamp as light
+        // would, and is still behind whatever stands well in front of it.
+        vec3 eye = -(transpose(mat3(u_view)) * u_view[3].xyz);
+        vec3 to_eye = eye - centre;
+        float away = length(to_eye);
+
+        centre += to_eye / max(away, 0.001) * min(size * 0.45, away * 0.5);
+    }
+
     // Turned to face the camera by building the quad in view space, which is
     // the cheapest billboard there is: no per-particle matrix, no cross
     // products, just the two axes the view already has.
@@ -391,6 +435,7 @@ const char* PARTICLE_FRAGMENT = R"(
 in float v_age;
 in vec2  v_corner;
 in float v_tone;
+in vec4  v_tint;
 
 uniform vec3  u_born;
 uniform vec3  u_dying;
@@ -422,6 +467,22 @@ void main()
         discard;
     }
 
+    // A glow, in its own colour and as bright as it was told, falling away
+    // from its heart as light does through air: by the same share with
+    // every step out, so most of it is close about the lamp and the rest is
+    // a long faint skirt. Less what is left at the rim, so that it ends at
+    // nothing and not at an edge. No life to fade over.
+    if(u_style == 14)
+    {
+        const float STEEP = 3.2;
+        const float AT_RIM = 0.04076;   // exp(-STEEP)
+
+        float glow = max(exp(-STEEP * r) - AT_RIM, 0.0) / (1.0 - AT_RIM);
+
+        frag_color = vec4(v_tint.rgb * u_intensity, glow * v_tint.a);
+        return;
+    }
+
     // Bright at birth, guttering out. The fade is on alpha rather than on
     // colour, because these are drawn additively and a colour fading to black
     // is already invisible.
@@ -443,6 +504,12 @@ void main()
     if(u_style == 12)
     {
         life = 1.0 - smoothstep(0.65, 1.0, v_age);
+    }
+
+    // A shell's sparks hang lit and then gutter, each at its own moment.
+    if(u_style == 13)
+    {
+        life = 1.0 - smoothstep(0.5 + 0.25 * v_tone, 1.0, v_age);
     }
 
     vec3 colour = mix(u_born, u_dying, v_age);
@@ -635,6 +702,21 @@ void particle_emitter::set_path(const std::vector<glm::vec3>& points)
     m_path_count = static_cast<int>(count);
 }
 
+void particle_emitter::set_spots(const std::vector<glm::vec4>& places, const std::vector<glm::vec4>& tints)
+{
+    const size_t count = std::min(places.size(), MOST_SPOTS);
+
+    m_spots.assign(places.begin(), places.begin() + static_cast<std::ptrdiff_t>(count));
+    m_spot_tints.assign(tints.begin(), tints.begin() + static_cast<std::ptrdiff_t>(std::min(tints.size(), count)));
+
+    // The shader's arrays are always the whole of them: what is not used is
+    // nowhere, and white.
+    m_spots.resize(MOST_SPOTS, glm::vec4(0.0f));
+    m_spot_tints.resize(MOST_SPOTS, glm::vec4(1.0f));
+
+    m_count = count;
+}
+
 void particle_emitter::set_intensity(float intensity)
 {
     m_intensity = intensity;
@@ -710,6 +792,14 @@ void particle_emitter::render(render_command_buffer& command_buffer,
     if(!m_path.empty())
     {
         command_buffer.set_uniform("u_path[0]", m_path);
+    }
+
+    // One shader for every emitter here too: a glow says where it stands
+    // each time it is drawn, and nothing else reads it.
+    if(m_style == particle_style::glow && !m_spots.empty())
+    {
+        command_buffer.set_uniform("u_spots[0]", m_spots);
+        command_buffer.set_uniform("u_spot_tints[0]", m_spot_tints);
     }
     command_buffer.set_uniform("u_count", static_cast<int>(drawn));
     command_buffer.set_uniform("u_style", static_cast<int>(m_style));

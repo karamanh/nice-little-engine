@@ -196,6 +196,22 @@ public:
     void set_drawn_late(bool late);
     bool drawn_late() const;
 
+    /**
+     * @brief How much further off than it is this counts as being, among
+     *        the see-through things, which are drawn furthest first.
+     *
+     * They are put in order by where each one's middle is, and for most
+     * things that is where the thing is. It is not for something that lies
+     * all round a place -- cloud in a ring about a city has its middle in
+     * the city and every part of itself on the horizon -- and such a thing
+     * was drawn after, and so over, whatever stood between the eye and it:
+     * a firework over the square was painted out by the cloud behind it.
+     * Given a distance here it is drawn as the backdrop it is. Nought for
+     * everything else.
+     */
+    void set_sort_bias(float further) { m_sort_bias = further; }
+    float sort_bias() const { return m_sort_bias; }
+
     void set_outline(float width, const glm::vec3& colour = glm::vec3(1.0f));
     float outline_width() const;
     const glm::vec3& outline_colour() const;
@@ -244,6 +260,7 @@ private:
     ref<class material> m_material_override;
 
     bool m_drawn_late = false;
+    float m_sort_bias = 0.0f;
     float m_outline_width = 0.0f;
     float m_glow_shell_width = 0.0f;
     glm::vec3 m_glow_shell_colour = glm::vec3(1.0f);

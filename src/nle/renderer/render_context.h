@@ -121,6 +121,21 @@ struct fog_data
     /// Fog and cloud lying in places: a boss's bowl, the hollows among the
     /// hills where things live. At most MAX_FOG_BANKS; past that, ignored.
     std::vector<fog_bank_data> banks;
+
+    /**
+     * @brief How much is spent on the banks: how many steps at most a look
+     *        through one is given, and how many of them at most are drawn at
+     *        once -- the nearest.
+     *
+     * A bank is marched through for every pixel that looks through it, twice
+     * reading its billows at every step, and that is most of what a pixel
+     * costs where there are any. Ten steps is what they were made to look
+     * right with; three or four is cloud with softer billows at under half
+     * the cost, which is what a phone can afford; and no banks at all is
+     * the air as it is everywhere else. Nought banks draws none.
+     */
+    int bank_steps = 10;
+    int most_banks = MAX_FOG_BANKS;
 };
 
 /**

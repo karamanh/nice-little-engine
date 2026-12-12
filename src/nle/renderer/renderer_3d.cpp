@@ -240,9 +240,13 @@ namespace nle
         // the nearest must come last to be in front.
         std::sort(kept.begin(), kept.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
 
-        if(kept.size() > static_cast<size_t>(MAX_FOG_BANKS))
+        // As many as the scene affords, the nearest of them: they are sorted
+        // farthest first, so it is the front of the list that goes.
+        const auto most = static_cast<size_t>(std::clamp(fog.most_banks, 0, MAX_FOG_BANKS));
+
+        if(kept.size() > most)
         {
-            kept.erase(kept.begin(), kept.end() - MAX_FOG_BANKS);
+            kept.erase(kept.begin(), kept.end() - static_cast<std::ptrdiff_t>(most));
         }
 
         std::vector<fog_bank_data> banks;
@@ -450,8 +454,8 @@ namespace nle
         // order the eye expects rather than the order they were made in.
         std::sort(see_through.begin(), see_through.end(),
                   [&](const ref<render_object_3d>& a, const ref<render_object_3d>& b) {
-                      return glm::distance(a->position(), context.eye_position)
-                           > glm::distance(b->position(), context.eye_position);
+                      return glm::distance(a->position(), context.eye_position) + a->sort_bias()
+                           > glm::distance(b->position(), context.eye_position) + b->sort_bias();
                   });
 
         for(auto& ro : see_through)

@@ -369,6 +369,17 @@ public:
      */
     std::vector<uint8_t> overhead_image(int side) const;
 
+    /**
+     * @brief The same picture, of the ground as it would be painted with
+     *        @p paint instead of with what it has.
+     *
+     * For a map of a place whose ground has had small things laid over its
+     * paint that a map is better without. @p paint is a whole paintmap, as
+     * set_paintmap takes; one of the wrong size is ignored, and the picture
+     * is of the ground as it is.
+     */
+    std::vector<uint8_t> overhead_image(int side, std::vector<uint8_t> paint);
+
     /// Alternating tile colours. Used only while no layers are set.
     void set_colors(const glm::vec3& first, const glm::vec3& second);
 

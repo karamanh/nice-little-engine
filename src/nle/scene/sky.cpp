@@ -83,6 +83,9 @@ struct FogBank
 uniform FogBank u_fog_banks[16];
 uniform int u_fog_bank_count;
 
+// How many steps at most a look through a bank is given: nle::fog_data.
+uniform int u_fog_bank_steps;
+
 // Value noise, read from a picture of it (renderer_3d::make_fog_noise) that
 // repeats every 256 cells: one fetch, where working it out from a hash was
 // four -- and a look through a fog bank asks for it two dozen times.
@@ -182,7 +185,8 @@ vec4 fog_bank_cover(FogBank bank, vec3 dir)
     // of those paying for ten that made walking into one slow.
     const int MOST_STEPS = 10;
     float path = (t1 - t0) * length(ray);
-    int steps = int(clamp(ceil(path / max(bank.billow * 0.16, 0.05)), 3.0, float(MOST_STEPS)));
+    float most = float(clamp(u_fog_bank_steps, 1, MOST_STEPS));
+    int steps = int(clamp(ceil(path / max(bank.billow * 0.16, 0.05)), min(3.0, most), most));
     float thickness = max(bank.top - bank.bottom, 0.001);
     float step_length = path / float(steps);
     vec2 drift = vec2(0.6, 0.25) * u_time * (bank.billow / 38.0);
@@ -379,6 +383,7 @@ void sky::render(render_command_buffer& command_buffer, const render_context& co
     const int bank_count = std::min(static_cast<int>(context.fog.banks.size()), MAX_FOG_BANKS);
 
     command_buffer.set_uniform("u_fog_bank_count", bank_count);
+    command_buffer.set_uniform("u_fog_bank_steps", std::clamp(context.fog.bank_steps, 1, 10));
     command_buffer.set_uniform("u_fog_noise", context.fog_noise_texture_unit);
 
     for(int i = 0; i < bank_count; ++i)

@@ -46,6 +46,19 @@ public:
      * when parenting a light to a moving object; this method is for lights that
      * belong to the scene itself.
      */
+    /**
+     * @brief How many point lights at most light a frame: the nearest that
+     *        many, and never more than MAX_POINT_LIGHTS.
+     *
+     * Every one of them is weighed against every pixel drawn, lit by it or
+     * not, so a street of lamps costs the whole screen eight sums a pixel.
+     * Nought draws the world by the sun alone, which is what a machine that
+     * cannot afford them asks for -- and what a game that shows its lamps
+     * some cheaper way, as a glow rather than as light, wants.
+     */
+    void set_most_point_lights(int most);
+    int most_point_lights() const;
+
     void add_point_light(ref<class point_light> light);
     void remove_point_light(ref<class point_light> light);
     const std::vector<ref<class point_light>>& point_lights() const;
@@ -108,6 +121,9 @@ private:
     ref<class light> m_light;
 
     std::vector<ref<class point_light>> m_point_lights;
+
+    /// See set_most_point_lights.
+    int m_most_point_lights = MAX_POINT_LIGHTS;
 
     ref<class sky> m_sky;
 
