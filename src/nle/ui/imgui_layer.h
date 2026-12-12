@@ -111,13 +111,15 @@ public:
     /**
      * @brief Whether what is being typed into changed under an on-screen
      *        keyboard that was already up, since this was last asked:
-     *        another field taken, or the pointer pressed -- the caret put
-     *        somewhere else.
+     *        another field taken, the pointer pressed -- the caret put
+     *        somewhere else -- or letters offered to a field that did not
+     *        take them all, because it is full or takes only some.
      *
-     * A phone's keyboard keeps its own idea of the word it is in the middle
-     * of, and has to be told when that word is no longer where it thinks:
-     * whoever owns the keyboard asks this once a frame and tells it. Never
-     * true where the keyboard has keys. Cleared by asking.
+     * A phone's keyboard keeps its own copy of what it has typed, and
+     * corrects by counting in it; it has to be told when the field is no
+     * longer what that copy says. Whoever owns the keyboard asks this once
+     * a frame and tells it. Never true where the keyboard has keys. Cleared
+     * by asking.
      */
     bool take_typing_moved();
 
@@ -130,6 +132,12 @@ private:
     /// the keyboard since anybody asked.
     unsigned int m_typing_into = 0;
     bool m_typing_moved = false;
+
+    /// How many letters the field typed into held when the last frame
+    /// ended, or less than nought for none; and how many this frame offers
+    /// it.
+    int m_typing_length = -1;
+    int m_typing_offered = 0;
 
     /// imgui keeps the pointer, not the string, so this has to outlive it.
     std::string m_layout_file;

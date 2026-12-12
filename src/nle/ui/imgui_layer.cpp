@@ -116,6 +116,12 @@ void imgui_layer::begin_frame()
 #endif
     ImGui::NewFrame();
 
+#ifdef NLE_SDL_WINDOW
+    // The letters this frame has for whatever is being typed into: counted
+    // now, since the field takes them as it is drawn.
+    m_typing_offered = ImGui::GetIO().InputQueueCharacters.Size;
+#endif
+
     m_frame_open = true;
 }
 
@@ -138,12 +144,37 @@ void imgui_layer::end_frame()
     // take_typing_moved.
     const unsigned int into = typing ? ImGui::GetActiveID() : 0;
 
-    if(typing && SDL_IsTextInputActive() && (into != m_typing_into || ImGui::GetIO().MouseClicked[0]))
+    int length = -1;
+
+    if(typing)
     {
-        m_typing_moved = true;
+        if(const ImGuiInputTextState* field = ImGui::GetInputTextState(into))
+        {
+            length = field->CurLenW;
+        }
+    }
+
+    if(typing && SDL_IsTextInputActive())
+    {
+        // Another field, or a press that may have moved the caret.
+        if(into != m_typing_into || ImGui::GetIO().MouseClicked[0])
+        {
+            m_typing_moved = true;
+        }
+
+        // Or letters it was offered and did not take: full, or of a kind
+        // it does not hold. (Typed over a selection, too, which is rare
+        // and costs nothing but the keyboard starting its word again.)
+        else if(m_typing_offered > 0 && m_typing_length >= 0 && length >= 0
+                && length - m_typing_length < m_typing_offered)
+        {
+            m_typing_moved = true;
+        }
     }
 
     m_typing_into = into;
+    m_typing_length = length;
+    m_typing_offered = 0;
 
     if(typing && !SDL_IsTextInputActive())
     {
