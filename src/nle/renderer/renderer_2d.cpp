@@ -180,6 +180,17 @@ void renderer_2d::flush()
 
     glBindVertexArray(m_vao);
     glBindBuffer(GL_ARRAY_BUFFER, m_vbo);
+
+    // A buffer of its own for every batch, and not the last one written
+    // over. A frame of interface is many batches -- one each time the
+    // picture changes -- and each was written over the one before while
+    // the one before was still waiting to be drawn: a desktop's card has
+    // long since drawn it, but a slower one, and a phone's above all, has
+    // not, and the game stood and waited for it, a frame's worth of time at
+    // a go. Asked for anew, the driver hands over fresh storage and lets the
+    // old go when it has been drawn.
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(m_vbo_capacity_quads * 4 * sizeof(vertex_2d)), nullptr,
+                 GL_STREAM_DRAW);
     glBufferSubData(GL_ARRAY_BUFFER, 0,
                     static_cast<GLsizeiptr>(m_vertices.size() * sizeof(vertex_2d)),
                     m_vertices.data());
