@@ -59,6 +59,20 @@ void input_handler_sdl::handle(const SDL_Event& event)
         // Fingers come in as fractions of the window.
         case SDL_FINGERDOWN:
         {
+            // A finger coming down by the number of one still held lifted
+            // without our being told -- the phone lost the lift while the
+            // program was busy, loading a city -- and is let go now. Kept,
+            // it took every movement of the new one, which never moved:
+            // a stick that stopped answering, or a thumb doing the other
+            // thumb's job.
+            for(finger& stale : m_fingers)
+            {
+                if(stale.id == static_cast<int64_t>(event.tfinger.fingerId) && !stale.ended)
+                {
+                    stale.ended = true;
+                }
+            }
+
             finger made;
             made.id = static_cast<int64_t>(event.tfinger.fingerId);
             made.x = made.start_x = event.tfinger.x * static_cast<float>(width) / m_pixels_per_unit;
@@ -69,6 +83,28 @@ void input_handler_sdl::handle(const SDL_Event& event)
             m_touched = true;
             break;
         }
+
+        // Away from the program, or another window over it: whatever was
+        // touching it is not any more, whether or not the lifts arrive.
+        case SDL_APP_WILLENTERBACKGROUND:
+        case SDL_APP_DIDENTERBACKGROUND:
+            for(finger& one : m_fingers)
+            {
+                one.ended = true;
+            }
+
+            break;
+
+        case SDL_WINDOWEVENT:
+            if(event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+            {
+                for(finger& one : m_fingers)
+                {
+                    one.ended = true;
+                }
+            }
+
+            break;
 
         case SDL_FINGERMOTION:
         case SDL_FINGERUP:
