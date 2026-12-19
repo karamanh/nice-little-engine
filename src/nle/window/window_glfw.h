@@ -66,6 +66,21 @@ public:
      */
     int refresh_rate() const;
 
+    /**
+     * @brief How large the interface is drawn: 1 lays it out in the screen's
+     *        own pixels, 1.5 makes everything half as large again.
+     *
+     * The window is then that many times fewer units across, and everything
+     * laid out in units -- the interface, the pointer -- comes out larger;
+     * only what draws in pixels (the world) is untouched. Never so large that
+     * the window would be fewer than `fewest_units_tall` units tall, which
+     * is as small as the interface's panels still fit on.
+     */
+    void set_interface_scale(float scale, float fewest_units_tall = 640.0f);
+
+    /// Screen pixels to one of the window's units.
+    float pixels_per_unit() const;
+
     ref<input_handler_glfw> input_handler();
 
     /// The underlying GLFW window. Needed by anything that talks to GLFW
@@ -77,6 +92,14 @@ private:
 
     int m_frame_limit = 0;
     int m_unfocused_limit = 20;
+
+    float m_interface_scale = 1.0f;
+    float m_fewest_units_tall = 640.0f;
+    float m_pixels_per_unit = 1.0f;
+
+    /// The window's size in pixels and in units, and the pointer's scale,
+    /// from what GLFW says of it now.
+    void measure();
 
     /// Holds the frame back to its share of a second, if there is a limit.
     void pace(double frame_started);

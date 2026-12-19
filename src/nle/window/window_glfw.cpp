@@ -13,6 +13,7 @@
 #include "../core/utils.h"
 
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <stdexcept>
 #include <thread>
@@ -46,6 +47,7 @@ window_glfw::window_glfw(unsigned int width, unsigned int height, const std::str
     }
 
     m_input_handler = make_ref<input_handler_glfw>(m_handle);
+    measure();
 
     const GLubyte* vendor = glGetString(GL_VENDOR);
     const GLubyte* renderer = glGetString(GL_RENDERER);
@@ -73,7 +75,7 @@ void window_glfw::display()
         const float delta_time = static_cast<float>(now - last_frame);
         last_frame = now;
 
-        glfwGetWindowSize(m_handle, &m_width, &m_height);
+        measure();
 
         // Minimised there is nothing to draw on, and drawing on nought by
         // nought is where the trouble was: everything sized by the window
@@ -105,6 +107,65 @@ void window_glfw::display()
         pace(now);
     }
     m_closed = true;
+}
+
+void window_glfw::measure()
+{
+    int window_wide = 0;
+    int window_tall = 0;
+    int pixels_wide = 0;
+    int pixels_tall = 0;
+
+    glfwGetWindowSize(m_handle, &window_wide, &window_tall);
+    glfwGetFramebufferSize(m_handle, &pixels_wide, &pixels_tall);
+
+    // Minimised, GLFW says nought by nought: kept so, since nought is how
+    // the loop knows there is nothing to draw on.
+    if(window_wide <= 0 || window_tall <= 0 || pixels_wide <= 0 || pixels_tall <= 0)
+    {
+        m_width = 0;
+        m_height = 0;
+        m_drawable_width = 0;
+        m_drawable_height = 0;
+        return;
+    }
+
+    m_drawable_width = pixels_wide;
+    m_drawable_height = pixels_tall;
+
+    // As large as asked, unless that leaves too few units for the panels.
+    const float most = std::max(1.0f, static_cast<float>(pixels_tall) / std::max(m_fewest_units_tall, 1.0f));
+    m_pixels_per_unit = std::clamp(m_interface_scale, 0.5f, std::max(most, 0.5f));
+
+    // Scaled by nothing, the window is its pixels, exactly as it always was.
+    if(std::abs(m_pixels_per_unit - 1.0f) < 0.001f)
+    {
+        m_pixels_per_unit = 1.0f;
+    }
+
+    m_width = std::max(1, static_cast<int>(std::lround(static_cast<float>(pixels_wide) / m_pixels_per_unit)));
+    m_height = std::max(1, static_cast<int>(std::lround(static_cast<float>(pixels_tall) / m_pixels_per_unit)));
+
+    // The pointer is reported against the window's own size, which on some
+    // screens is not its pixels'.
+    const float window_to_pixels = static_cast<float>(pixels_wide) / static_cast<float>(window_wide);
+
+    if(m_input_handler)
+    {
+        m_input_handler->set_units_per_point(window_to_pixels / m_pixels_per_unit);
+    }
+}
+
+void window_glfw::set_interface_scale(float scale, float fewest_units_tall)
+{
+    m_interface_scale = scale > 0.0f ? scale : 1.0f;
+    m_fewest_units_tall = fewest_units_tall;
+    measure();
+}
+
+float window_glfw::pixels_per_unit() const
+{
+    return m_pixels_per_unit;
 }
 
 void window_glfw::set_frame_limit(int fps, int unfocused)

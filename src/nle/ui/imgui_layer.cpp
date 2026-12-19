@@ -14,6 +14,8 @@
 #include <backends/imgui_impl_opengl3.h>
 
 #include <algorithm>
+#include <cfloat>
+#include <cmath>
 #include <string>
 
 namespace nle
@@ -113,6 +115,42 @@ void imgui_layer::begin_frame()
     }
 #else
     ImGui_ImplGlfw_NewFrame();
+
+    // The backend sizes everything by the window's points. Laid out in the
+    // window's units instead, when the interface is scaled: the display that
+    // many units, drawn onto the pixels, and the pointer in units too --
+    // each place it is reported scaled once, as it waits in the queue.
+    if(m_window && m_window->width() > 0 && m_window->height() > 0)
+    {
+        ImGuiIO& io = ImGui::GetIO();
+        const float wide = static_cast<float>(m_window->width());
+        const float tall = static_cast<float>(m_window->height());
+        const float points_to_units = m_window->input_handler()->units_per_point();
+
+        io.DisplaySize = ImVec2(wide, tall);
+        io.DisplayFramebufferScale = ImVec2(static_cast<float>(m_window->drawable_width()) / wide,
+                                            static_cast<float>(m_window->drawable_height()) / tall);
+
+        static ImU32 scaled_through = 0;
+        ImGuiContext& context = *ImGui::GetCurrentContext();
+
+        for(ImGuiInputEvent& event : context.InputEventsQueue)
+        {
+            if(event.EventId <= scaled_through)
+            {
+                continue;
+            }
+
+            scaled_through = event.EventId;
+
+            if(event.Type == ImGuiInputEventType_MousePos && event.MousePos.PosX > -FLT_MAX * 0.5f
+               && event.MousePos.PosY > -FLT_MAX * 0.5f)
+            {
+                event.MousePos.PosX *= points_to_units;
+                event.MousePos.PosY *= points_to_units;
+            }
+        }
+    }
 #endif
     ImGui::NewFrame();
 

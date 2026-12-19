@@ -31,7 +31,16 @@ public:
 
     void poll_keyboard_input() override;
 
+    /// How many of the window's units one of GLFW's cursor points is: the
+    /// pointer is reported in units, as everything is laid out in.
+    void set_units_per_point(float scale);
+
+    float units_per_point() const;
+
     gamepad pad() const override;
+
+private:
+    float m_units_per_point = 1.0f;
 };
 
 } // namespace nle
