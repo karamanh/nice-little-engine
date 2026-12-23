@@ -100,6 +100,10 @@ private:
     /// The screen's size, and so the window's in its units.
     void measure();
 
+    /// Hands the frame drawn to the screen: SDL_GL_SwapWindow, with the
+    /// screen's renderbuffer bound first where that is what is shown.
+    void hand_over();
+
     void pace(double frame_started);
 };
 

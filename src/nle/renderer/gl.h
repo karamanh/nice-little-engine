@@ -54,4 +54,26 @@ inline GLuint screen_framebuffer()
     return screen_framebuffer_name();
 }
 
+/**
+ * @brief The renderbuffer the screen's colour is in, on an iPhone or an iPad.
+ *
+ * What such a screen shows when a frame is handed over is whichever
+ * renderbuffer is bound at that moment: SDL leaves binding it again to
+ * whoever bound another. A target made with a depth renderbuffer of its own
+ * leaves that one bound, the frame is refused (GL_INVALID_OPERATION), and the
+ * last frame shown stays on the screen while the program goes on drawing
+ * frames nobody sees. So the window binds this just before it hands a frame
+ * over (window_sdl). Nought elsewhere, where nothing asks for it.
+ */
+inline GLuint& screen_renderbuffer_name()
+{
+    static GLuint name = 0;
+    return name;
+}
+
+inline GLuint screen_renderbuffer()
+{
+    return screen_renderbuffer_name();
+}
+
 } // namespace nle

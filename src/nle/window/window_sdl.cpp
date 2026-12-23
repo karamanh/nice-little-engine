@@ -130,6 +130,7 @@ void window_sdl::measure()
         if(SDL_GetWindowWMInfo(m_handle, &about) && about.subsystem == SDL_SYSWM_UIKIT)
         {
             screen_framebuffer_name() = about.info.uikit.framebuffer;
+            screen_renderbuffer_name() = about.info.uikit.colorbuffer;
             glBindFramebuffer(GL_FRAMEBUFFER, screen_framebuffer());
         }
     }
@@ -252,7 +253,7 @@ void window_sdl::display()
         m_input_handler->poll_mouse_input();
         m_input_handler->end_frame(delta_time);
 
-        SDL_GL_SwapWindow(m_handle);
+        hand_over();
 
         pace(now);
     }
@@ -262,10 +263,21 @@ void window_sdl::present_frame()
 {
     if(!m_background)
     {
-        SDL_GL_SwapWindow(m_handle);
+        hand_over();
     }
 
     pump();
+}
+
+void window_sdl::hand_over()
+{
+#ifdef NLE_IOS
+    // What an iPhone shows is the renderbuffer bound now: the screen's, bound
+    // again, whatever was drawn into since. See screen_renderbuffer.
+    glBindRenderbuffer(GL_RENDERBUFFER, screen_renderbuffer());
+#endif
+
+    SDL_GL_SwapWindow(m_handle);
 }
 
 double window_sdl::seconds() const
